@@ -222,6 +222,7 @@ private struct ProductRoot: View {
                 }
             }
             .padding(.horizontal, 28).padding(.top, 20).padding(.bottom, 16)
+            .frame(minHeight: 254, alignment: .bottom)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
             .background { RoundedRectangle(cornerRadius: 32).fill(ProductStyle.paper).ignoresSafeArea(edges: .bottom) }
@@ -276,6 +277,7 @@ private struct ProductRoot: View {
                 .foregroundStyle(ProductStyle.ink).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(language.text("Controls", "控制选项")).accessibilityIdentifier("productControls")
+        .disabled(flow.authorizing)
     }
 
     private func messageText(_ message: ProductMessage) -> String {
@@ -370,6 +372,7 @@ private struct ProductHero: View {
                 if let secondary {
                     Button(action: secondary.1) {
                         Text(secondary.0).font(ProductStyle.font(language, "medium", 17))
+                            .underline().foregroundStyle(ProductStyle.secondary)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }.buttonStyle(.plain).accessibilityIdentifier("snooze")
                 }

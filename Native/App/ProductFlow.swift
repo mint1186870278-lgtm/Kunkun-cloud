@@ -42,7 +42,8 @@ final class ProductFlow: ObservableObject {
         wakeTime = Self.date(hour: 7, minute: 0)
         let example = demo ? MockDeviceService() : nil
         mockDevice = example
-        if let example { device = example } else { device = actualDevice }
+        if let example { device = example }
+        else { device = actualDevice?.source == .device ? actualDevice : nil }
         system = demo ? nil : SystemScreenTimeService()
         if let device {
             let context: @MainActor () -> ScheduleContext = {
@@ -152,6 +153,10 @@ final class ProductFlow: ObservableObject {
 
     func refreshAtSystemBoundaries() async {
         guard !demo else { return }
+        if hasSystemPlan, let system {
+            do { try system.refresh() }
+            catch { message = .systemError(error.localizedDescription) }
+        }
         while !Task.isCancelled {
             if let window = lastSystemWindow, Date.now >= window.end,
                [.monitoring, .reminder].contains(page) {
