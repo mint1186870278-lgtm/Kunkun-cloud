@@ -4,6 +4,30 @@
 	classes = {};
 	objectVersion = 56;
 	objects = {
+		C20000000000000000000001 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductFlow.swift; sourceTree = "<group>"; };
+		C2000000000000000000000B = { isa = PBXBuildFile; fileRef = C20000000000000000000001; };
+		C20000000000000000000002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductScreens.swift; sourceTree = "<group>"; };
+		C2000000000000000000000C = { isa = PBXBuildFile; fileRef = C20000000000000000000002; };
+		C20000000000000000000003 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductReport.swift; sourceTree = "<group>"; };
+		C2000000000000000000000D = { isa = PBXBuildFile; fileRef = C20000000000000000000003; };
+		C20000000000000000000004 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Illustrations.xcassets; sourceTree = "<group>"; };
+		C2000000000000000000000E = { isa = PBXBuildFile; fileRef = C20000000000000000000004; };
+		C20000000000000000000005 = { isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
+		C2000000000000000000000F = { isa = PBXBuildFile; fileRef = C20000000000000000000005; };
+		C20000000000000000000010 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C2000000000000000000000E, C2000000000000000000000F,); runOnlyForDeploymentPostprocessing = 0; };
+		C20000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductFlowUITests.swift; sourceTree = "<group>"; };
+		C20000000000000000000015 = { isa = PBXGroup; children = (C20000000000000000000014,); path = AppUITests; sourceTree = "<group>"; };
+		C20000000000000000000016 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KunkunCloudUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C20000000000000000000017 = { isa = PBXBuildFile; fileRef = C20000000000000000000014; };
+		C20000000000000000000018 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C20000000000000000000017,); runOnlyForDeploymentPostprocessing = 0; };
+		C20000000000000000000019 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C2000000000000000000001A = { isa = PBXContainerItemProxy; containerPortal = 000000000000000000000001; proxyType = 1; remoteGlobalIDString = 00000000000000000000000E; remoteInfo = KunkunCloud; };
+		C2000000000000000000001B = { isa = PBXTargetDependency; target = 00000000000000000000000E; targetProxy = C2000000000000000000001A; };
+		C2000000000000000000001C = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "$(KUNKUN_BUNDLE_PREFIX).uitests"; CODE_SIGN_STYLE = Automatic; TEST_TARGET_NAME = KunkunCloud; TARGETED_DEVICE_FAMILY = "1,2"; SKIP_INSTALL = YES; }; name = Debug; };
+		C2000000000000000000001D = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "$(KUNKUN_BUNDLE_PREFIX).uitests"; CODE_SIGN_STYLE = Automatic; TEST_TARGET_NAME = KunkunCloud; TARGETED_DEVICE_FAMILY = "1,2"; SKIP_INSTALL = YES; }; name = Release; };
+		C2000000000000000000001E = { isa = XCConfigurationList; buildConfigurations = (C2000000000000000000001C, C2000000000000000000001D,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C2000000000000000000001F = { isa = PBXNativeTarget; buildConfigurationList = C2000000000000000000001E; buildPhases = (C20000000000000000000018, C20000000000000000000019,); buildRules = (); dependencies = (C2000000000000000000001B,); name = KunkunCloudUITests; productName = KunkunCloudUITests; productReference = C20000000000000000000016; productType = "com.apple.product-type.bundle.ui-testing"; };
+
 		000000000000000000000009 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -111,6 +135,11 @@
 				000000000000000000000013,
 				000000000000000000000014,
 				000000000000000000000015,
+				C20000000000000000000001,
+				C20000000000000000000002,
+				C20000000000000000000003,
+				C20000000000000000000004,
+				C20000000000000000000005,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -144,6 +173,9 @@
 				000000000000000000000017,
 				000000000000000000000018,
 				000000000000000000000019,
+				C2000000000000000000000B,
+				C2000000000000000000000C,
+				C2000000000000000000000D,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -647,6 +679,7 @@
 			buildPhases = (
 				000000000000000000000011,
 				000000000000000000000012,
+				C20000000000000000000010,
 				000000000000000000000007,
 			);
 			buildRules = (
@@ -741,6 +774,7 @@
 				00000000000000000000003B,
 				000000000000000000000005,
 				00000000000000000000000D,
+				C20000000000000000000015,
 			);
 			path = Native;
 			sourceTree = "<group>";
@@ -762,6 +796,7 @@
 				000000000000000000000020,
 				00000000000000000000002F,
 				00000000000000000000003A,
+				C20000000000000000000016,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -774,7 +809,7 @@
 
 		000000000000000000000001 = {
 			isa = PBXProject;
-			attributes = { LastUpgradeCheck = 1640; };
+			attributes = { LastUpgradeCheck = 1640; TargetAttributes = { C2000000000000000000001F = { TestTargetID = 00000000000000000000000E; }; }; };
 			buildConfigurationList = 000000000000000000000008;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
@@ -795,6 +830,7 @@
 				00000000000000000000001F,
 				00000000000000000000002E,
 				000000000000000000000039,
+				C2000000000000000000001F,
 			);
 		};
 	};

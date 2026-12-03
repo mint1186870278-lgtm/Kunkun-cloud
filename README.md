@@ -31,6 +31,8 @@ CP01-A 提供供 iOS App 和后续扩展复用的 `KunkunCore` 本地 Swift Pack
 
 原生 App 和 Screen Time 扩展的无签名构建、开发签名与真机 Spike 步骤见 [CP01-B Mac / iPhone 交接](docs/native-screen-time-handoff.md)。
 
+CP02 默认打开产品页面。右上角菜单可进入模拟演示、切换语言或打开独立开发验证入口。Simulator 工作流使用 Mock 跑双语用户路径并保留 XCTest 截图。产品插画来自项目 Figma 正式画板，公开分发已获项目负责人批准。DM Sans、Libre Baskerville、Noto Sans SC 和 Noto Serif SC 的字体子集与各自 OFL 文件位于 `Native/App/Fonts`。
+
 在已配置的 Swift 5.9 或更新环境中，从仓库根目录执行
 
 ```sh

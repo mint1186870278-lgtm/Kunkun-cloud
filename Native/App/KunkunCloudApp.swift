@@ -6,7 +6,7 @@ import UIKit
 @main
 struct KunkunCloudApp: App {
     var body: some Scene {
-        WindowGroup { ScreenTimeHarness() }
+        WindowGroup { ProductHome() }
     }
 }
 
@@ -91,7 +91,7 @@ private final class HarnessModel: ObservableObject {
     }
 }
 
-private struct ScreenTimeHarness: View {
+struct ScreenTimeHarness: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var authorization = AuthorizationCenter.shared
     @StateObject private var model = HarnessModel()
