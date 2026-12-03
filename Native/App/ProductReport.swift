@@ -21,6 +21,7 @@ struct ProductReport: View {
             .frame(maxWidth: 464).padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 16)
             .frame(maxWidth: .infinity)
         }
+        .clipped()
         .accessibilityIdentifier("morningReport")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ProductButton(title: language.text("See you tonight", "今晚见"), id: "closeReport", action: close)

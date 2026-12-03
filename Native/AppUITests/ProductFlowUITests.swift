@@ -117,6 +117,8 @@ final class ProductFlowUITests: XCTestCase {
 
     @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
+        // Existence and hittability can precede the end of the 200 ms product dissolve.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
