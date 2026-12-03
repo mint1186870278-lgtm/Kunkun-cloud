@@ -65,6 +65,7 @@ private struct ProductRoot: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var flow: ProductFlow
+    @State private var showControls = false
     let language: ProductLanguage
     @Binding var mode: Bool
     @Binding var localization: String
@@ -94,6 +95,7 @@ private struct ProductRoot: View {
                     .font(ProductStyle.font(language, "medium", 12, relativeTo: .caption))
                     .foregroundStyle(ProductStyle.secondary)
                     .padding(.horizontal, 16).padding(.top, 12).accessibilityIdentifier("demoStatus")
+                    .allowsHitTesting(false)
             }
         }
         .task { await flow.observeDevice() }
@@ -103,6 +105,9 @@ private struct ProductRoot: View {
         .alert(item: $flow.message) { message in
             Alert(title: Text(language.text("Kunkun", "困困云")),
                   message: Text(messageText(message)), dismissButton: .default(Text(language.text("OK", "好"))))
+        }
+        .confirmationDialog(language.text("Controls", "控制选项"), isPresented: $showControls) {
+            controlActions
         }
     }
 
@@ -246,7 +251,16 @@ private struct ProductRoot: View {
     }
 
     private var controls: some View {
-        Menu {
+        Button { showControls = true } label: {
+            Image(systemName: "ellipsis").font(.system(size: 20, weight: .medium))
+                .foregroundStyle(ProductStyle.ink).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(language.text("Controls", "控制选项")).accessibilityIdentifier("productControls")
+        .disabled(flow.authorizing)
+    }
+
+    @ViewBuilder private var controlActions: some View {
             Button(flow.demo ? language.text("Use System", "使用系统模式") : language.text("Use Mock demo", "使用模拟演示")) {
                 mode.toggle()
             }
@@ -272,12 +286,6 @@ private struct ProductRoot: View {
                 }
             }
             Button(language.text("Development diagnostics", "开发验证入口")) { showHarness = true }
-        } label: {
-            Image(systemName: "ellipsis").font(.system(size: 20, weight: .medium))
-                .foregroundStyle(ProductStyle.ink).frame(width: 44, height: 44).contentShape(Rectangle())
-        }
-        .accessibilityLabel(language.text("Controls", "控制选项")).accessibilityIdentifier("productControls")
-        .disabled(flow.authorizing)
     }
 
     private func messageText(_ message: ProductMessage) -> String {

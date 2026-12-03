@@ -106,7 +106,12 @@ final class ProductFlowUITests: XCTestCase {
     @MainActor
     private func control(_ name: String, in app: XCUIApplication,
                          file: StaticString = #filePath, line: UInt = #line) {
-        press("productControls", in: app, file: file, line: line)
+        let controls = app.buttons["productControls"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            controls.exists && controls.isEnabled && controls.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, file: file, line: line)
+        controls.tap()
         press(name, in: app, file: file, line: line)
     }
 
