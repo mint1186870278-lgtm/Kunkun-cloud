@@ -88,6 +88,8 @@ struct NativeScreenTime {
             stop([pending.name])
         }
         if repairMissingNight, let night = plan.0, clockChanged || !isRegistered(night.name) {
+            // A missing registration must not leave an old shield applied if repair throws.
+            try reconcile()
             try registerNight(night)
             if try snapshot.night != night { stop([night.name]) }
         }
@@ -169,21 +171,22 @@ struct NativeScreenTime {
                     ? (try? SleepScheduleLogic.evaluate(night.schedule, in: now))?.activeWindow : nil
             }
             let grant = state.grant
-            let eligible: Bool
+            let disposition: RecoveryLease.Disposition
             if !discardGrant, let grant, let active, let night = state.night {
-                eligible = grant.lease.isCurrent(planVersion: night.version, window: active, now: now.now, uptime: uptime)
-                    && (!grant.committed || isRegistered(grant.name))
+                disposition = grant.lease.disposition(
+                    planVersion: night.version, window: active, now: now.now, uptime: uptime,
+                    committed: grant.committed, recoveryRegistered: grant.committed && isRegistered(grant.name))
             } else {
-                eligible = false
+                disposition = .discard
             }
-            let retired = eligible ? nil : grant?.name
+            let retired = disposition == .discard ? grant?.name : nil
             if retired != nil {
                 state.grant = nil
                 state.record("放行到期、窗口变化或恢复活动缺失")
             }
             // Re-shielding or releasing at wake must still run if an expiry/log write fails.
             if active == nil { settings.clearAllSettings() }
-            else if eligible, let grant, grant.committed { apply(grant) }
+            else if disposition == .usable, let grant { apply(grant) }
             else { apply(nil) }
             if retired != nil || activity != nil { try save(state) }
             return retired

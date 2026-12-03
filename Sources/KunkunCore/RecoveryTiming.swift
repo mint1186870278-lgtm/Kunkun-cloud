@@ -47,4 +47,13 @@ public struct RecoveryLease: Codable, Equatable {
         window.contains(now) && issued <= now && now < deadline && deadline <= window.end &&
         uptime >= uptimeAtIssue && uptime - uptimeAtIssue < deadline.timeIntervalSince(issued)
     }
+
+    public enum Disposition: Equatable { case preparing, usable, discard }
+
+    public func disposition(planVersion: UInt64, window: SleepWindow, now: Date, uptime: TimeInterval,
+                            committed: Bool, recoveryRegistered: Bool) -> Disposition {
+        guard isCurrent(planVersion: planVersion, window: window, now: now, uptime: uptime) else { return .discard }
+        if !committed { return .preparing }
+        return recoveryRegistered ? .usable : .discard
+    }
 }

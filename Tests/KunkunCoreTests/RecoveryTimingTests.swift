@@ -28,4 +28,18 @@ final class RecoveryTimingTests: XCTestCase {
         XCTAssertFalse(lease.isCurrent(planVersion: 4, window: window, now: now, uptime: 1109))
         XCTAssertFalse(lease.isCurrent(planVersion: 4, window: window, now: now, uptime: 50))
     }
+
+    func testInterruptedAndMissingRecoveryNeverLeaveAnEffectiveGrant() throws {
+        let now = instant("2026-12-06T00:00:00+08:00")
+        let window = try XCTUnwrap(SleepScheduleLogic.evaluate(try schedule(), in: context(now)).activeWindow)
+        let lease = try XCTUnwrap(RecoveryLease(id: UUID(), planVersion: 1, window: window, issued: now, uptime: 100))
+        func check(_ committed: Bool, _ registered: Bool) -> RecoveryLease.Disposition {
+            lease.disposition(planVersion: 1, window: window, now: now, uptime: 100,
+                              committed: committed, recoveryRegistered: registered)
+        }
+        XCTAssertEqual(check(false, false), .preparing)
+        XCTAssertEqual(check(false, true), .preparing)
+        XCTAssertEqual(check(true, false), .discard)
+        XCTAssertEqual(check(true, true), .usable)
+    }
 }
