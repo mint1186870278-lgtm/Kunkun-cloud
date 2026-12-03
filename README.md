@@ -29,6 +29,8 @@ CP01-A 提供供 iOS App 和后续扩展复用的 `KunkunCore` 本地 Swift Pack
 
 ## Mac 验证
 
+原生 App 和 Screen Time 扩展的无签名构建、开发签名与真机 Spike 步骤见 [CP01-B Mac / iPhone 交接](docs/native-screen-time-handoff.md)。
+
 在已配置的 Swift 5.9 或更新环境中，从仓库根目录执行
 
 ```sh
