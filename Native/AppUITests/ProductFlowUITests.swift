@@ -12,9 +12,9 @@ final class ProductFlowUITests: XCTestCase {
         waitFor("connectedContinue", in: app)
         capture(app, "04-connected-en")
         press("connectedContinue", in: app)
-        capture(app, "05-bedtime-en")
+        capture(app, "English-Bedtime")
         press("setBedtime", in: app)
-        capture(app, "06-wake-en")
+        capture(app, "English-Wake-up")
         press("setWake", in: app)
         waitFor("editBedtime", in: app)
         capture(app, "07-monitoring-en")
@@ -64,13 +64,94 @@ final class ProductFlowUITests: XCTestCase {
         press("connectDevice", in: app)
         press("connectedContinue", in: app)
         expect("设定睡觉时间", in: app, button: true)
-        capture(app, "16-bedtime-zh")
+        capture(app, "Chinese-Bedtime")
         press("setBedtime", in: app)
+        capture(app, "Chinese-Wake-up")
         press("setWake", in: app)
         waitFor("editBedtime", in: app)
         control("起床并显示晨报", in: app)
         expect("早上好", in: app)
         capture(app, "17-morning-report-zh")
+    }
+
+    @MainActor
+    func testDualTimeWheelGesturesAndPersistedSchedule() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-product-ui-mock", "-product-ui-test", "-product-ui-en"]
+        app.launchEnvironment["KUNKUN_UI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        press("start", in: app)
+        press("connectDevice", in: app)
+        press("connectedContinue", in: app)
+
+        let hours = app.descendants(matching: .any)["timeWheelHours"]
+        let minutes = app.descendants(matching: .any)["timeWheelMinutes"]
+        expectWheel(hours, value: "23")
+        expectWheel(minutes, value: "00")
+        drag(hours, up: true)
+        expectWheel(hours, value: "00")
+        expectWheel(minutes, value: "00")
+        drag(hours, up: false)
+        expectWheel(hours, value: "23")
+        drag(minutes, up: false)
+        expectWheel(minutes, value: "59")
+        expectWheel(hours, value: "23")
+        drag(minutes, up: true)
+        expectWheel(minutes, value: "00")
+        drag(minutes, up: false)
+        expectWheel(minutes, value: "59")
+        capture(app, "Wheel-Bedtime-After-Wrap")
+
+        press("setBedtime", in: app)
+        expectWheel(hours, value: "07")
+        expectWheel(minutes, value: "00")
+        drag(minutes, up: true)
+        expectWheel(minutes, value: "01")
+        expectWheel(hours, value: "07")
+
+        // The accessible value is published after the wheel has snapped to a row.
+        drag(hours, up: true, quick: true)
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let text = hours.value as? String, let hour = Int(text) else { return false }
+            return (0..<24).contains(hour) && hour != 7 && hour != 8 && hour != 23
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed)
+        let wakeHour = try XCTUnwrap(hours.value as? String)
+        expectWheel(minutes, value: "01")
+        capture(app, "Wheel-Wake-up-After-Flick")
+
+        press("setWake", in: app)
+        waitFor("editBedtime", in: app)
+        app.terminate()
+        app.launch()
+
+        press("editBedtime", in: app)
+        expectWheel(hours, value: "23")
+        expectWheel(minutes, value: "59")
+        press("setBedtime", in: app)
+        expectWheel(hours, value: wakeHour)
+        expectWheel(minutes, value: "01")
+    }
+
+    @MainActor
+    private func expectWheel(_ wheel: XCUIElement, value: String,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let selection = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            wheel.exists && wheel.value as? String == value
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [selection], timeout: 5), .completed,
+                       "Expected \(wheel.identifier) to settle on \(value)", file: file, line: line)
+    }
+
+    @MainActor
+    private func drag(_ wheel: XCUIElement, up: Bool, quick: Bool = false) {
+        let top = CGVector(dx: 0.5, dy: quick ? 0.08 : 0.29)
+        let bottom = CGVector(dx: 0.5, dy: quick ? 0.92 : 0.71)
+        let start = wheel.coordinate(withNormalizedOffset: up ? bottom : top)
+        let end = wheel.coordinate(withNormalizedOffset: up ? top : bottom)
+        start.press(forDuration: quick ? 0.05 : 0.15, thenDragTo: end,
+                    withVelocity: quick ? .fast : .slow, thenHoldForDuration: quick ? 0 : 0.15)
     }
 
     @MainActor

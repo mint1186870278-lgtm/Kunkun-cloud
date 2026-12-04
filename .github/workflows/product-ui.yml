@@ -15,12 +15,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Run bilingual Mock user flows
+      - name: Run bilingual Mock flows and time wheel gestures
         run: |
           xcodebuild -version
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; groups=json.load(sys.stdin)["devices"]; print(next(d["udid"] for ds in reversed(list(groups.values())) for d in ds if d["name"] == "iPhone 16"))')
           xcrun simctl bootstatus "$device" -b
           xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+          xcrun simctl io "$device" recordVideo --codec=h264 "$RUNNER_TEMP/kunkun-product-ui.mp4" &
+          recording=$!
+          stop_recording() {
+            kill -INT "$recording" 2>/dev/null || true
+            wait "$recording" || true
+          }
+          trap stop_recording EXIT
           xcodebuild test -project KunkunCloud.xcodeproj -scheme KunkunCloud \
             -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/kunkun-simulator" \
@@ -40,4 +47,5 @@ jobs:
           path: |
             ${{ runner.temp }}/kunkun-screenshots/
             ${{ runner.temp }}/KunkunProductUI.xcresult/
+            ${{ runner.temp }}/kunkun-product-ui.mp4
           if-no-files-found: warn

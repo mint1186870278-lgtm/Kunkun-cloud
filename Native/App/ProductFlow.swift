@@ -49,7 +49,8 @@ final class ProductFlow: ObservableObject {
             let context: @MainActor () -> ScheduleContext = {
                 ScheduleContext(now: demo ? clock.now : .now, calendar: .current, timeZone: .current)
             }
-            let root = testing ? URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let testSession = ProcessInfo.processInfo.environment["KUNKUN_UI_TEST_SESSION"].flatMap(UUID.init(uuidString:))
+            let root = testing ? URL.temporaryDirectory.appendingPathComponent((testSession ?? UUID()).uuidString)
                 : URL.applicationSupportDirectory.appendingPathComponent(demo ? "ProductMock" : "Product")
             core = ApplicationCoordinator(screen: MockScreenTimeService(context: context),
                                           device: device, storage: FileLocalPersistence(directory: root), context: context)

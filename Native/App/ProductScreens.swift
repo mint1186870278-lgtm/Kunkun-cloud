@@ -30,9 +30,13 @@ enum ProductStyle {
         return names
     }()
 
+    static func fontName(_ language: ProductLanguage, _ role: String) -> String? {
+        fonts[language.rawValue + "-" + role]
+    }
+
     static func font(_ language: ProductLanguage, _ role: String = "body", _ size: CGFloat = 17,
                      relativeTo: Font.TextStyle = .body) -> Font {
-        if let name = fonts[language.rawValue + "-" + role] {
+        if let name = fontName(language, role) {
             return .custom(name, size: size, relativeTo: relativeTo)
         }
         return .system(size: size, weight: (role == "title" || role == "bold") ? .bold : role == "medium" ? .medium : .regular,
@@ -414,10 +418,7 @@ private struct ProductHero: View {
     }
 
     private var wheel: some View {
-        DatePicker(contents.title, selection: $time, displayedComponents: .hourAndMinute)
-            .datePickerStyle(.wheel).labelsHidden()
-            .environment(\.locale, language.locale)
-            .frame(height: 174).clipped()
-            .padding(.horizontal, 28).accessibilityIdentifier("sleepTimeWheel")
+        CustomTimeWheelPicker(time: $time, language: language)
+            .id(id)
     }
 }
