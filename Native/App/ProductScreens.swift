@@ -9,15 +9,16 @@ enum ProductLanguage: String {
 }
 
 enum ProductStyle {
-    static let paper = Color(red: 0.98, green: 0.98, blue: 0.977)
-    static let ink = Color(red: 0.11, green: 0.12, blue: 0.11)
-    static let secondary = Color(red: 0.34, green: 0.36, blue: 0.34)
-    static let scrim = Color(red: 0.846, green: 0.848, blue: 0.835)
-    static let line = Color(red: 0.76, green: 0.78, blue: 0.76)
+    static let paper = Color(red: 250 / 255, green: 250 / 255, blue: 249 / 255)
+    static let ink = Color(red: 28 / 255, green: 31 / 255, blue: 28 / 255)
+    static let secondary = Color(red: 99 / 255, green: 102 / 255, blue: 99 / 255)
+    static let scrim = Color(red: 218 / 255, green: 218 / 255, blue: 215 / 255)
+    static let line = Color(red: 194 / 255, green: 194 / 255, blue: 191 / 255)
+    static let handle = Color(red: 201 / 255, green: 204 / 255, blue: 199 / 255)
 
     private static let fonts: [String: String] = {
-        let keys = ["english-title", "english-body", "english-medium", "english-bold",
-                    "chinese-title", "chinese-body", "chinese-medium", "chinese-bold"]
+        let keys = ["dynapuff-medium", "dynapuff-semibold", "english-body", "english-medium", "english-bold",
+                    "chinese-body", "chinese-medium", "chinese-bold"]
         var names: [String: String] = [:]
         for key in keys {
             guard let url = Bundle.main.url(forResource: key, withExtension: "ttf", subdirectory: "Fonts"),
@@ -31,7 +32,12 @@ enum ProductStyle {
     }()
 
     static func fontName(_ language: ProductLanguage, _ role: String) -> String? {
-        fonts[language.rawValue + "-" + role]
+        switch (language, role) {
+        case (.english, "title"): return fonts["dynapuff-medium"]
+        case (.english, "wordmark"): return fonts["dynapuff-semibold"]
+        case (.chinese, "title"): return fonts["chinese-bold"]
+        default: return fonts[language.rawValue + "-" + role]
+        }
     }
 
     static func font(_ language: ProductLanguage, _ role: String = "body", _ size: CGFloat = 17,
@@ -39,8 +45,24 @@ enum ProductStyle {
         if let name = fontName(language, role) {
             return .custom(name, size: size, relativeTo: relativeTo)
         }
-        return .system(size: size, weight: (role == "title" || role == "bold") ? .bold : role == "medium" ? .medium : .regular,
-                       design: role == "title" ? .serif : .default)
+        return .system(size: size, weight: (role == "title" || role == "bold") ? .bold : role == "medium" ? .medium : .regular)
+    }
+}
+
+struct ProductHeading: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var englishLineInset = 1.4
+    let title: String
+    let language: ProductLanguage
+
+    var body: some View {
+        // DynaPuff's 1.2 em natural line height is 42 pt at 35 pt.
+        let inset = language == .english ? englishLineInset : 0
+        Text(title)
+            .font(ProductStyle.font(language, "title", 35, relativeTo: .largeTitle))
+            .lineSpacing(2 * inset)
+            .padding(.vertical, inset)
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -87,7 +109,8 @@ private struct ProductRoot: View {
 
     var body: some View {
         ZStack {
-            ProductStyle.paper.ignoresSafeArea()
+            (flow.page == .welcome || flow.page == .bedtime ? Color.white : ProductStyle.paper)
+                .ignoresSafeArea()
             page.id(flow.page).transition(.opacity)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: flow.page)
@@ -147,7 +170,7 @@ private struct ProductRoot: View {
             hero(primary: language.text("Good night", "晚安"), id: "goodNight",
                  secondary: (language.text("5 more minutes", "再等五分钟"), flow.snooze), action: flow.dismissReminder)
         case .snoozed:
-            hero(primary: language.text("Good night", "晚安"), id: "goodNight", bottomSpace: 52, action: flow.dismissReminder)
+            hero(primary: language.text("Good night", "晚安"), id: "goodNight", bottomSpace: 86, action: flow.dismissReminder)
         case .disconnected:
             hero(primary: language.text("Reconnect", "重新连接"), id: "reconnect", action: flow.connectAgain)
         case .report:
@@ -159,7 +182,7 @@ private struct ProductRoot: View {
         }
     }
 
-    private func hero(primary: String, id: String, outlined: Bool = false, bottomSpace: CGFloat = 16,
+    private func hero(primary: String, id: String, outlined: Bool = false, bottomSpace: CGFloat = 50,
                       secondary: (String, () -> Void)? = nil, action: @escaping () -> Void) -> some View {
         ProductHero(language: language, contents: heroContents, time: flow.page == .bedtime ? $flow.bedtime : $flow.wakeTime,
                     primary: primary, id: id, outlined: outlined, bottomSpace: bottomSpace,
@@ -173,7 +196,7 @@ private struct ProductRoot: View {
                          title: language.text("A little better\nsleep.", "今晚，\n睡个好觉。"),
                          subtitle: language.text("Your little bedtime companion.", "你的睡前小伙伴。"))
         case .bedtime:
-            return .init(art: "drowsy", width: 338, height: 234, artY: 119, titleY: 354, wheel: true,
+            return .init(art: "drowsy", width: 308, height: 173, artY: 149.5, titleY: 354, wheel: true,
                          title: language.text("When shall we\ngo to sleep?", "我们几点\n睡觉呢？"))
         case .wake:
             return .init(art: "wake", width: 230, height: 165.3125, artY: 153, titleY: 354, wheel: true,
@@ -195,7 +218,7 @@ private struct ProductRoot: View {
                          title: language.text("Five more\nminutes.", "再等五分钟。"),
                          subtitle: language.text("See you at \(time).", "\(time) 再见。"))
         case .secondReminder:
-            return .init(art: "reminder", width: 320, height: 300, artY: 142, titleY: 490,
+            return .init(art: "second", width: 320, height: 300, artY: 142, titleY: 490,
                          title: language.text("Ready now?", "现在可以睡了吗？"),
                          subtitle: language.text("Your five minutes are up.", "五分钟到啦。"))
         case .disconnected:
@@ -210,31 +233,43 @@ private struct ProductRoot: View {
     }
 
     private var connection: some View {
-        ZStack(alignment: .bottom) {
-            ProductStyle.scrim.ignoresSafeArea()
-            VStack(spacing: 18) {
-                Capsule().fill(ProductStyle.line).frame(width: 44, height: 4).accessibilityHidden(true)
-                Image(flow.page == .connected ? "connection-done" :
-                      flow.page == .finding ? "connection-finding" : "connection-ready")
-                    .resizable().scaledToFit().frame(width: 48, height: 48).accessibilityHidden(true)
-                Text(connectionTitle)
-                    .font(ProductStyle.font(language, "bold", 28, relativeTo: .title2))
-                    .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                ProductButton(title: connectionAction, id: flow.page == .connected ? "connectedContinue" : "connectDevice") {
-                    if flow.page == .connected { flow.finishConnection() }
-                    else { Task { await flow.connect() } }
-                }.disabled(flow.page == .finding)
-                if !flow.showConnection {
-                    Button(language.text("Set up bedtime without a device", "先设定作息")) { flow.skipConnection() }
-                        .font(ProductStyle.font(language, "medium", 15)).buttonStyle(.plain)
-                        .frame(minHeight: 44)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Capsule().fill(ProductStyle.handle).frame(width: 44, height: 4).accessibilityHidden(true)
+                        .padding(.bottom, 24)
+                    Image(flow.page == .connected ? "connection-done" :
+                          flow.page == .finding ? "connection-finding" : "connection-ready")
+                        .resizable().scaledToFit().frame(width: 48, height: 48).accessibilityHidden(true)
+                        .padding(.bottom, 24)
+                    Text(connectionTitle)
+                        .font(ProductStyle.font(language, "bold", 28, relativeTo: .title2))
+                        .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                        .padding(.bottom, 24)
+                    ProductButton(title: connectionAction, id: flow.page == .connected ? "connectedContinue" : "connectDevice") {
+                        if flow.page == .connected { flow.finishConnection() }
+                        else { Task { await flow.connect() } }
+                    }.disabled(flow.page == .finding)
+                    if !flow.showConnection {
+                        Button(language.text("Set up bedtime without a device", "先设定作息")) { flow.skipConnection() }
+                            .font(ProductStyle.font(language, "body", 17)).buttonStyle(.plain)
+                            .foregroundStyle(ProductStyle.secondary).frame(minHeight: 44)
+                    }
                 }
+                .frame(maxWidth: 337)
+                .padding(.horizontal, 28).padding(.top, 19)
+                .padding(.bottom, max(16, 50 - geometry.safeAreaInsets.bottom))
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 28).padding(.top, 20).padding(.bottom, 16)
-            .frame(minHeight: 254, alignment: .bottom)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
-            .background { RoundedRectangle(cornerRadius: 32).fill(ProductStyle.paper).ignoresSafeArea(edges: .bottom) }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxHeight: geometry.size.height)
+            .background(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 32).fill(ProductStyle.paper)
+                    .overlay(alignment: .bottom) { Rectangle().fill(ProductStyle.paper).frame(height: 32) }
+                    .ignoresSafeArea(edges: .bottom)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .background { ProductStyle.scrim.ignoresSafeArea() }
         }
     }
 
@@ -316,9 +351,9 @@ struct ProductButton: View {
                 .font(ProductStyle.font(title.unicodeScalars.contains { $0.value > 0x2E80 } ? .chinese : .english, "medium", 18))
                 .multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .foregroundStyle(outlined ? ProductStyle.ink : ProductStyle.paper)
+                .foregroundStyle(outlined ? ProductStyle.ink : .white)
                 .background(outlined ? Color.clear : ProductStyle.ink, in: Capsule())
-                .overlay { if outlined { Capsule().strokeBorder(ProductStyle.ink, lineWidth: 1) } }
+                .overlay { if outlined { Capsule().strokeBorder(ProductStyle.ink, lineWidth: 1.25) } }
         }
         .buttonStyle(.plain).accessibilityIdentifier(id)
     }
@@ -352,61 +387,70 @@ private struct ProductHero: View {
 
     var body: some View {
         GeometryReader { geometry in
-            if geometry.size.height < 525 || dynamicType.isAccessibilitySize {
-                ScrollView {
-                    VStack(spacing: 20) {
-                        if contents.wordmark { wordmark }
-                        art(available: min(geometry.size.width - 48, 250), scale: 0.75)
-                        title
-                        if let line = contents.subtitle { subtitle(line) }
-                        if contents.wheel { wheel }
-                    }.padding(.horizontal, 24).padding(.vertical, 28)
+            let viewport = geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+            if geometry.size.height < 645 || dynamicType.isAccessibilitySize {
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            if contents.wordmark { wordmark }
+                            art(available: min(geometry.size.width - 48, 250), scale: 0.75)
+                            title
+                            if let line = contents.subtitle { subtitle(line) }
+                            if contents.wheel { wheel }
+                        }
+                        .padding(.horizontal, 24).padding(.vertical, 44)
                         .frame(maxWidth: .infinity)
+                    }
+                    actions.padding(.bottom, 16)
                 }
             } else {
-                let scale = min(1.12, geometry.size.height / (secondary == nil ? 682 : 646))
+                let scale = min(1, viewport / 852, geometry.size.width / 393)
+                let origin = (viewport - 852 * scale) / 2 - geometry.safeAreaInsets.top
+                let actionTop: CGFloat = secondary == nil ? 852 - bottomSpace - 56 : 710
                 ZStack(alignment: .top) {
-                    if contents.wordmark { wordmark.padding(.top, 18 * scale) }
-                    art(available: min(contents.width, geometry.size.width - 48), scale: scale)
-                        .padding(.top, (contents.artY - 60) * scale)
-                    title.padding(.top, (contents.titleY - 60) * scale)
+                    if contents.wordmark { wordmark.padding(.top, max(0, origin + 78 * scale)) }
+                    art(available: geometry.size.width - 48, scale: scale)
+                        .padding(.top, max(0, origin + contents.artY * scale))
+                    title.padding(.top, max(0, origin + contents.titleY * scale))
                     if let line = contents.subtitle {
-                        subtitle(line).padding(.top, (contents.subtitleY - 60) * scale)
+                        subtitle(line).padding(.top, max(0, origin + contents.subtitleY * scale))
                     }
-                    if contents.wheel { wheel.padding(.top, (514 - 60) * scale) }
+                    if contents.wheel { wheel.padding(.top, max(0, origin + 514 * scale)) }
+                    actions.padding(.top, max(0, origin + actionTop * scale))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 6) {
-                ProductButton(title: primary, id: id, outlined: outlined, action: action).disabled(busy)
-                if let secondary {
-                    Button(action: secondary.1) {
-                        Text(secondary.0).font(ProductStyle.font(language, "medium", 17))
-                            .underline().foregroundStyle(ProductStyle.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }.buttonStyle(.plain).accessibilityIdentifier("snooze")
-                }
+    }
+
+    private var actions: some View {
+        VStack(spacing: 6) {
+            ProductButton(title: primary, id: id, outlined: outlined, action: action).disabled(busy)
+            if let secondary {
+                Button(action: secondary.1) {
+                    Text(secondary.0).font(ProductStyle.font(language, "body", 17))
+                        .underline().foregroundStyle(ProductStyle.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }.buttonStyle(.plain).accessibilityIdentifier("snooze")
             }
-            .frame(maxWidth: 464).padding(.horizontal, 28).padding(.bottom, secondary == nil ? bottomSpace : 4)
-            .frame(maxWidth: .infinity)
-            .background(ProductStyle.paper)
         }
+        .frame(maxWidth: 337).padding(.horizontal, 28)
+        .frame(maxWidth: .infinity)
     }
 
     private var wordmark: some View {
-        Text("kunkun.").font(ProductStyle.font(.english, "medium", 25, relativeTo: .title3))
+        Text("kunkun.").font(ProductStyle.font(.english, "wordmark", 25, relativeTo: .title3))
     }
 
     private var title: some View {
-        Text(contents.title).font(ProductStyle.font(language, "title", 35, relativeTo: .largeTitle))
-            .multilineTextAlignment(.center).padding(.horizontal, 24)
-            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        ProductHeading(title: contents.title, language: language)
+            .padding(.horizontal, 24).fixedSize(horizontal: false, vertical: true)
     }
 
     private func subtitle(_ line: String) -> some View {
-        Text(line).font(ProductStyle.font(language))
+        let isStatus = ["disconnect", "empty", "snoozed", "second"].contains(contents.art)
+        return Text(line).font(ProductStyle.font(language, "body", isStatus || outlined ? 18 : 17))
+            .foregroundStyle(isStatus ? ProductStyle.secondary : ProductStyle.ink)
             .multilineTextAlignment(.center).padding(.horizontal, 24)
             .fixedSize(horizontal: false, vertical: true)
     }

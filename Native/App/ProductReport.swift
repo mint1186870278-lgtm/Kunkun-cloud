@@ -8,7 +8,7 @@ struct ProductReport: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 26) {
                 header
                 timeline
                 if let heartRate = report.heartRate {
@@ -18,27 +18,31 @@ struct ProductReport: View {
                     metric(respiratoryRate, title: language.text("Respiratory rate", "呼吸频率"))
                 }
             }
-            .frame(maxWidth: 464).padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 16)
+            .frame(maxWidth: 337).padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 16)
             .frame(maxWidth: .infinity)
         }
         .clipped()
         .accessibilityIdentifier("morningReport")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ProductButton(title: language.text("See you tonight", "今晚见"), id: "closeReport", action: close)
-                .frame(maxWidth: 464).padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 16)
+                .frame(maxWidth: 337).padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 16)
                 .frame(maxWidth: .infinity).background(ProductStyle.paper)
         }
     }
 
     private var header: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             Image("morning").resizable().scaledToFit().frame(maxWidth: 230, maxHeight: 165)
                 .accessibilityHidden(true)
-            Text(language.text("Good morning", "早上好"))
-                .font(ProductStyle.font(language, "title", 35, relativeTo: .largeTitle))
-                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            ProductHeading(title: language.text("Good morning", "早上好"), language: language)
+                .padding(.top, 12)
             Text(language.text("Last night", "昨晚")).font(ProductStyle.font(language))
                 .foregroundStyle(ProductStyle.secondary)
+            if report.source == .mock {
+                Text(language.text("Mock sleep data", "模拟睡眠数据"))
+                    .font(ProductStyle.font(language, "body", 12, relativeTo: .caption))
+                    .foregroundStyle(ProductStyle.secondary)
+            }
         }.frame(maxWidth: .infinity)
     }
 
@@ -106,7 +110,7 @@ struct ProductReport: View {
 
     private func metric(_ metric: SleepMetric, title: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Rectangle().fill(ProductStyle.secondary).frame(height: 1)
+            Rectangle().fill(ProductStyle.ink).frame(height: 1)
             Text(title).font(ProductStyle.font(language, "medium", 18)).accessibilityAddTraits(.isHeader)
             if let average = metric.average {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

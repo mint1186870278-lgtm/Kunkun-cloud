@@ -247,41 +247,54 @@ class BedtimeService : AccessibilityService() {
         fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
         val ink = Color.rgb(28, 31, 28)
         val paper = Color.rgb(250, 250, 249)
+        val subdued = Color.rgb(99, 102, 99)
         val bodyFont = resources.getFont(if (zh) R.font.chinese_body else R.font.english_body)
+        val mediumFont = resources.getFont(if (zh) R.font.chinese_medium else R.font.english_medium)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(28), dp(16), dp(28), dp(16))
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            val top = (resources.configuration.screenHeightDp * 142 / 852 - 20).coerceIn(16, 122)
+            setPadding(dp(28), dp(top), dp(28), dp(24))
         }
         val art = ImageView(this).apply {
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageDrawable(PictureDrawable(SVG.getFromAsset(assets, "art/reminder.svg").renderToPicture()))
+            val artwork = if (second) "second" else "reminder"
+            setImageDrawable(PictureDrawable(SVG.getFromAsset(assets, "art/$artwork.svg").renderToPicture()))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        content.addView(art, LinearLayout.LayoutParams(dp(300), dp(230)))
+        content.addView(art, LinearLayout.LayoutParams(-1, dp(300)))
         fun text(value: String, size: Float, title: Boolean = false) {
             content.addView(TextView(this).apply {
                 this.text = value
                 textSize = size
                 gravity = Gravity.CENTER
-                setTextColor(ink)
-                typeface = if (title) resources.getFont(if (zh) R.font.chinese_title else R.font.english_title) else bodyFont
-                setPadding(0, dp(8), 0, dp(12))
+                includeFontPadding = false
+                setTextColor(if (!title && second) subdued else ink)
+                typeface = if (title) resources.getFont(if (zh) R.font.chinese_bold else R.font.dynapuff_medium) else bodyFont
+                if (title) {
+                    val lineHeight = android.util.TypedValue.applyDimension(
+                        android.util.TypedValue.COMPLEX_UNIT_SP, 44.8f, resources.displayMetrics)
+                    setLineSpacing(lineHeight - paint.fontSpacing, 1f)
+                }
+                setPadding(0, dp(if (title) 26 else 12), 0, dp(if (title) 14 else 24))
             })
         }
         fun action(value: String, primary: Boolean = false, invoke: () -> Unit) {
             content.addView(Button(this).apply {
                 text = value
                 isAllCaps = false
-                typeface = bodyFont
-                setTextColor(if (primary) Color.WHITE else ink)
+                typeface = if (primary) mediumFont else bodyFont
+                textSize = if (primary) 18f else 17f
+                stateListAnimator = null
+                if (!primary) paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                setTextColor(if (primary) Color.WHITE else subdued)
                 background = GradientDrawable().apply {
                     setColor(if (primary) ink else paper)
-                    cornerRadius = dp(32).toFloat()
+                    cornerRadius = dp(28).toFloat()
                 }
                 setOnClickListener { invoke() }
-            }, LinearLayout.LayoutParams(-1, dp(52)))
+            }, LinearLayout.LayoutParams(-1, dp(if (primary) 56 else 48)))
         }
         text(if (second) label("Ready now?", "现在可以睡了吗？") else label("It's time\nfor bed.", "该睡觉啦。"), 35f, true)
         text(if (second) label("Your five minutes are up.", "五分钟到啦。") else label("You've done enough today.", "今天已经很努力了。"), 17f)
