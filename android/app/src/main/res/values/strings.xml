@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Kunkun Cloud</string>
+    <string name="accessibility_label">Kunkun Cloud bedtime</string>
+    <string name="accessibility_description">Shows a bedtime reminder over ordinary apps during your schedule. Uses the foreground app identifier without reading screen content or input. Disable this service at any time in Settings.</string>
+</resources>
