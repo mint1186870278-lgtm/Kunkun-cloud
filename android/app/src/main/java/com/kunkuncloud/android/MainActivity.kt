@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +53,7 @@ internal val Ink = Color(0xFF1C1F1C)
 internal val WheelAdjacent = Color(0xFF757875)
 internal val WheelRegular = FontFamily(Font(R.font.english_body))
 internal val WheelMedium = FontFamily(Font(R.font.english_medium))
-private val titleEnglish = FontFamily(Font(R.font.dynapuff_medium))
+private val titleEnglish = FontFamily(Font(R.font.english_title, FontWeight.Bold))
 private val wordmarkFont = FontFamily(Font(R.font.dynapuff_semibold))
 private val displayLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 private val SecondaryInk = Color(0xFF636663)
@@ -252,7 +253,8 @@ private fun ProductScreen(state: ProductState, model: ProductSession, accessibil
 @Composable
 internal fun Heading(text: String, zh: Boolean) {
     Text(text, color = Ink, fontSize = 35.sp, lineHeight = 44.8.sp,
-        fontFamily = if (zh) ChineseBold else titleEnglish, textAlign = TextAlign.Center,
+        fontFamily = if (zh) ChineseBold else titleEnglish,
+        fontWeight = if (zh) null else FontWeight.Bold, textAlign = TextAlign.Center,
         style = LocalTextStyle.current.copy(lineHeightStyle = displayLineHeight))
 }
 

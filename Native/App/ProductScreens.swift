@@ -17,7 +17,7 @@ enum ProductStyle {
     static let handle = Color(red: 201 / 255, green: 204 / 255, blue: 199 / 255)
 
     private static let fonts: [String: String] = {
-        let keys = ["dynapuff-medium", "dynapuff-semibold", "english-body", "english-medium", "english-bold",
+        let keys = ["english-title", "dynapuff-semibold", "english-body", "english-medium", "english-bold",
                     "chinese-body", "chinese-medium", "chinese-bold"]
         var names: [String: String] = [:]
         for key in keys {
@@ -33,7 +33,7 @@ enum ProductStyle {
 
     static func fontName(_ language: ProductLanguage, _ role: String) -> String? {
         switch (language, role) {
-        case (.english, "title"): return fonts["dynapuff-medium"]
+        case (.english, "title"): return fonts["english-title"]
         case (.english, "wordmark"): return fonts["dynapuff-semibold"]
         case (.chinese, "title"): return fonts["chinese-bold"]
         default: return fonts[language.rawValue + "-" + role]
@@ -50,15 +50,22 @@ enum ProductStyle {
 }
 
 struct ProductHeading: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var englishLineInset = 1.4
+    private static let size: CGFloat = 35
+    private static let englishLineInsetAtDefaultSize: CGFloat = {
+        guard let name = ProductStyle.fontName(.english, "title") else { return 0 }
+        let font = CTFontCreateWithName(name as CFString, ProductHeading.size, nil)
+        let naturalHeight = CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+        return (44.8 - naturalHeight) / 2
+    }()
+
+    @ScaledMetric(relativeTo: .largeTitle) private var englishLineInset = ProductHeading.englishLineInsetAtDefaultSize
     let title: String
     let language: ProductLanguage
 
     var body: some View {
-        // DynaPuff's 1.2 em natural line height is 42 pt at 35 pt.
         let inset = language == .english ? englishLineInset : 0
         Text(title)
-            .font(ProductStyle.font(language, "title", 35, relativeTo: .largeTitle))
+            .font(ProductStyle.font(language, "title", Self.size, relativeTo: .largeTitle))
             .lineSpacing(2 * inset)
             .padding(.vertical, inset)
             .multilineTextAlignment(.center)

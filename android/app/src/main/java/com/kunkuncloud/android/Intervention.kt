@@ -271,7 +271,7 @@ class BedtimeService : AccessibilityService() {
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 setTextColor(if (!title && second) subdued else ink)
-                typeface = if (title) resources.getFont(if (zh) R.font.chinese_bold else R.font.dynapuff_medium) else bodyFont
+                typeface = if (title) resources.getFont(if (zh) R.font.chinese_bold else R.font.english_title) else bodyFont
                 if (title) {
                     val lineHeight = android.util.TypedValue.applyDimension(
                         android.util.TypedValue.COMPLEX_UNIT_SP, 44.8f, resources.displayMetrics)
