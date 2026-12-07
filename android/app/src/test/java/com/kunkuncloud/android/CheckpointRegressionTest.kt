@@ -58,18 +58,31 @@ class CheckpointRegressionTest {
         override val event = MutableStateFlow<DeviceEvent>(DeviceEvent.ConnectionChanged(ConnectionState.NotConnected))
         var payload: SleepReport? = null
         var schedule: SleepSchedule? = null
+        var discoveries = 0
         var connections = 0
+        var reconnections = 0
+        var allowed = true
+        val events = mutableListOf<BedtimeEvent>()
+        override suspend fun discover(): Boolean {
+            discoveries++
+            return allowed
+        }
+        override suspend fun reconnect() {
+            reconnections++
+            connect()
+        }
         override suspend fun connect() {
             connections++
             event.value = DeviceEvent.ConnectionChanged(ConnectionState.Connected)
         }
         override fun disconnect() { event.value = DeviceEvent.ConnectionChanged(ConnectionState.Disconnected) }
         override suspend fun updateSchedule(schedule: SleepSchedule) { this.schedule = schedule }
-        override suspend fun sendBedtimeEvent(event: BedtimeEvent) = Unit
+        override suspend fun sendBedtimeEvent(event: BedtimeEvent) { events += event }
         override suspend fun readLatestReport() = payload
     }
 
     private suspend fun withSession(real: Fixture, device: DeviceService? = null,
+                                    demoEnabled: Boolean = true, chinese: Boolean = false,
                                     block: suspend (ProductSession, Fixture) -> Unit) {
         val scope = CoroutineScope(kotlin.coroutines.coroutineContext + SupervisorJob())
         val demo = DemoClock()
@@ -77,8 +90,9 @@ class CheckpointRegressionTest {
         val mockPlan = PlanController(null, demo::read, { Access(true, true) },
             { mock.stored = it; mock.writes++; true }, { true })
         real.controller.refresh()
-        val session = ProductSession(real.controller, mockPlan, demo, device, MockDeviceService(0),
-            scope, false, {}, { real.controller.refresh(); Unit }, real.controller::stop)
+        val demoMode = if (demoEnabled) ProductDemo(mockPlan, demo, MockDeviceService(0)) else null
+        val session = ProductSession(real.controller, demoMode, device,
+            scope, chinese, {}, { real.controller.refresh(); Unit }, real.controller::stop)
         try { block(session, mock) } finally { scope.cancel() }
     }
 
@@ -404,10 +418,106 @@ class CheckpointRegressionTest {
             assertNull(adapter.readVerifiedReport(DeviceSource.Real))
             session.showReport()
             assertEquals(Page.NoData, session.state.value.page)
-            adapter.payload = mockSample.copy(source = DeviceSource.Real)
+            val reportStart = bedtime.minusSeconds(28800)
+            val valid = SleepReport("device-night", DeviceSource.Real, "UTC",
+                SleepData(reportStart, bedtime, 28000, listOf(SleepSegment(reportStart, bedtime, true)),
+                    SleepMetric("bpm", 64.0), SleepMetric("breaths/min", 16.0)))
+            adapter.payload = valid.copy(data = valid.data.copy(seconds = -1))
+            assertNull(adapter.readVerifiedReport(DeviceSource.Real))
+            adapter.payload = valid
             session.showReport()
             val report = withTimeout(1000) { session.state.first { it.page == Page.Report } }.report
             assertEquals(DeviceSource.Real, report?.source)
+        }
+    }
+
+    @Test fun releaseDemoFactoryNeverRequestsAndroidContext() {
+        if (!BuildConfig.DEBUG) {
+            assertNull(createDemoMode { error("Release must not open demo storage") })
+        }
+    }
+
+    @Test fun productionStartsInSystemModeAndKeepsExistingSettings() = runBlocking {
+        val fixture = Fixture()
+        withSession(fixture, demoEnabled = false, chinese = true) { session, _ ->
+            session.enterMock()
+            assertFalse(session.state.value.demoAvailable)
+            assertFalse(session.state.value.mock)
+            assertTrue(session.state.value.chinese)
+            assertEquals(original, session.state.value.system.plan)
+            assertEquals(0, fixture.writes)
+            session.navigate(Page.Connect)
+            session.connect()
+            assertEquals(Page.Failed, session.state.value.page)
+            session.returnToMonitoring()
+            assertEquals(Page.Reminder, session.state.value.page)
+            assertEquals(PlanResult.Success, fixture.controller.unlock())
+            session.refresh()
+            assertEquals(Page.Snoozed, session.state.value.page)
+            fixture.advance(300)
+            session.refresh()
+            assertEquals(Page.SecondReminder, session.state.value.page)
+            session.showReport()
+            assertEquals(Page.NoData, session.state.value.page)
+            assertNull(session.state.value.report)
+        }
+    }
+
+    @Test fun unavailableConnectionCanBeSkippedAndLocalScheduleSaved() = runBlocking {
+        val fixture = Fixture(null)
+        withSession(fixture, demoEnabled = false) { session, _ ->
+            session.navigate(Page.Connect)
+            session.connect()
+            assertEquals(Page.Failed, session.state.value.page)
+            session.connect()
+            assertEquals(Page.Failed, session.state.value.page)
+            session.backFromConnection()
+            assertEquals(Page.Connect, session.state.value.page)
+            session.nextSetup()
+            assertEquals(Page.Bedtime, session.state.value.page)
+            session.save()
+            assertEquals(night, fixture.stored?.schedule)
+            assertEquals(Page.Permissions, session.state.value.page)
+        }
+    }
+
+    @Test fun realDiscoveryRetrySyncAndEventsUseInjectedAdapter() = runBlocking {
+        val fixture = Fixture()
+        fixture.advance(-60)
+        val adapter = FakeReal().apply { allowed = false }
+        withSession(fixture, adapter, demoEnabled = false) { session, _ ->
+            suspend fun awaitEvent(event: BedtimeEvent) = withTimeout(1000) {
+                while (event !in adapter.events) kotlinx.coroutines.yield()
+            }
+            session.navigate(Page.Connect)
+            session.connect()
+            withTimeout(1000) { session.state.first { it.page == Page.Failed } }
+            assertEquals(1, adapter.discoveries)
+            assertEquals(0, adapter.connections)
+            adapter.allowed = true
+            session.connect()
+            withTimeout(1000) { session.state.first { it.page == Page.Connected } }
+            withTimeout(1000) { while (adapter.schedule == null) kotlinx.coroutines.yield() }
+            assertEquals(2, adapter.discoveries)
+            assertEquals(1, adapter.reconnections)
+            assertEquals(night, adapter.schedule)
+            session.returnToMonitoring()
+            fixture.advance(60)
+            session.refresh()
+            awaitEvent(BedtimeEvent.WindowStarted)
+            session.dismissReminder()
+            assertEquals(PlanResult.Success, fixture.controller.unlock())
+            session.refresh()
+            awaitEvent(BedtimeEvent.TemporaryUnlock)
+            fixture.advance(300)
+            session.refresh()
+            awaitEvent(BedtimeEvent.RestrictionResumed)
+            fixture.advance(8 * 3600 - 300L)
+            session.refresh()
+            awaitEvent(BedtimeEvent.Wake)
+            assertFalse(BedtimeEvent.GoodNight in adapter.events)
+            session.disconnectDevice()
+            assertEquals(DeviceEvent.ConnectionChanged(ConnectionState.Disconnected), adapter.event.value)
         }
     }
 

@@ -11,8 +11,8 @@ android {
         applicationId = "com.kunkuncloud.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs.getByName("debug") {
@@ -20,7 +20,21 @@ android {
         temporaryKeys.mkdirs()
         storeFile = temporaryKeys.resolve("debug.keystore")
     }
-    buildFeatures { compose = true }
+    buildTypes {
+        release {
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
+    sourceSets {
+        getByName("debug").java.srcDir("src/demo/java")
+        maybeCreate("testRelease").java.srcDir("src/demo/java")
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

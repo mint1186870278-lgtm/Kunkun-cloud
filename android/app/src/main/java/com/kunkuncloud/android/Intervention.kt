@@ -42,7 +42,7 @@ private const val BoundaryAction = "com.kunkuncloud.android.BOUNDARY"
 open class KunkunApplication : Application() {
     val intervention by lazy { Intervention(this) }
 
-    // The hardware team can supply a device adapter without changing the product session.
+    // Inject the Real adapter and its transport configuration here after the hardware contract is agreed.
     open fun createRealDevice(): DeviceService? = null
 }
 

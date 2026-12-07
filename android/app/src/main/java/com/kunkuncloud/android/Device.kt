@@ -1,10 +1,9 @@
 package com.kunkuncloud.android
 
+import java.time.Duration
 import java.time.Instant
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.ZoneId
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 enum class ConnectionState { NotConnected, Connecting, Connected, Failed, Disconnected }
 enum class DeviceSource { Mock, Real }
@@ -24,6 +23,9 @@ data class SleepReport(val id: String, val source: DeviceSource, val timeZone: S
 interface DeviceService {
     val source: DeviceSource
     val event: StateFlow<DeviceEvent>
+    // True only when an eligible target has been resolved by the adapter.
+    suspend fun discover(): Boolean
+    // Emit Connected only after the transport has confirmed the device.
     suspend fun connect()
     fun disconnect()
     suspend fun reconnect() = connect()
@@ -32,10 +34,10 @@ interface DeviceService {
     suspend fun readLatestReport(): SleepReport?
 }
 
-class DeviceSelector(private val real: DeviceService?, private val mock: DeviceService) {
+class DeviceSelector(private val real: DeviceService?, private val mock: DeviceService?) {
     init {
         require(real == null || real.source == DeviceSource.Real)
-        require(mock.source == DeviceSource.Mock)
+        require(mock == null || mock.source == DeviceSource.Mock)
     }
 
     fun source(demo: Boolean) = if (demo) DeviceSource.Mock else DeviceSource.Real
@@ -44,58 +46,22 @@ class DeviceSelector(private val real: DeviceService?, private val mock: DeviceS
 
 suspend fun DeviceService.readVerifiedReport(expected: DeviceSource): SleepReport? {
     if (source != expected) return null
-    return readLatestReport()?.takeIf { it.source == expected }
+    return readLatestReport()?.takeIf {
+        it.source == expected && (expected == DeviceSource.Mock || it.hasValidRealData())
+    }
 }
 
-class MockDeviceService(
-    private val connectionDelay: Long = 1200,
-    private val outcome: () -> Boolean = { true }
-) : DeviceService {
-    override val source = DeviceSource.Mock
-    private val events = MutableStateFlow<DeviceEvent>(DeviceEvent.ConnectionChanged(ConnectionState.NotConnected))
-    override val event = events.asStateFlow()
-    private var state = ConnectionState.NotConnected
-    private var generation = 0
-    var schedule: SleepSchedule? = null
-        private set
-    var lastBedtimeEvent: BedtimeEvent? = null
-        private set
-
-    override suspend fun connect() {
-        if (state == ConnectionState.Connecting || state == ConnectionState.Connected) return
-        val attempt = ++generation
-        publish(ConnectionState.Connecting)
-        try { delay(connectionDelay) }
-        catch (exception: kotlinx.coroutines.CancellationException) {
-            if (attempt == generation) publish(ConnectionState.Disconnected)
-            throw exception
-        }
-        if (attempt == generation) publish(if (outcome()) ConnectionState.Connected else ConnectionState.Failed)
+private fun SleepReport.hasValidRealData(): Boolean {
+    if (id.isBlank() || runCatching { ZoneId.of(timeZone) }.isFailure) return false
+    val sleep = data
+    if (sleep.wokeUp <= sleep.fellAsleep ||
+        sleep.seconds !in 1..Duration.between(sleep.fellAsleep, sleep.wokeUp).seconds) return false
+    var previousEnd = sleep.fellAsleep
+    for (segment in sleep.timeline) {
+        if (segment.start < previousEnd || segment.end <= segment.start || segment.end > sleep.wokeUp) return false
+        previousEnd = segment.end
     }
-
-    override fun disconnect() {
-        generation++
-        publish(ConnectionState.Disconnected)
-    }
-
-    override suspend fun updateSchedule(schedule: SleepSchedule) { this.schedule = schedule }
-    override suspend fun sendBedtimeEvent(event: BedtimeEvent) { lastBedtimeEvent = event }
-
-    override suspend fun readLatestReport(): SleepReport? =
-        if (state == ConnectionState.Connected) sampleReport() else null
-
-    private fun publish(connection: ConnectionState) {
-        state = connection
-        events.value = DeviceEvent.ConnectionChanged(connection)
-    }
-
-    companion object {
-        fun sampleReport(): SleepReport {
-            val start = Instant.parse("2026-12-05T15:18:00Z")
-            val end = Instant.parse("2026-12-05T22:42:00Z")
-            return SleepReport("demo-night-01", DeviceSource.Mock, "Asia/Shanghai",
-                SleepData(start, end, 26640, listOf(SleepSegment(start, end, true)),
-                    SleepMetric("bpm", 62.0), SleepMetric("breaths/min", 15.0)))
-        }
+    return listOf(sleep.heartRate, sleep.respiratoryRate).all {
+        it.unit.isNotBlank() && it.average.isFinite() && it.average > 0
     }
 }

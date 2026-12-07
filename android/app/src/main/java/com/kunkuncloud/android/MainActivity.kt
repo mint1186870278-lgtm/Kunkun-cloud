@@ -99,11 +99,13 @@ private fun ProductScreen(state: ProductState, model: ProductSession, accessibil
     var menu by remember { mutableStateOf(false) }
     val bodyFont = if (state.chinese) bodyChinese else WheelRegular
     val type = MaterialTheme.typography
-    BackHandler(state.page in listOf(Page.Wake, Page.Permissions, Page.Report, Page.NoData)) {
+    BackHandler(state.page in setOf(Page.Wake, Page.Permissions, Page.Report, Page.NoData,
+        Page.Connect, Page.Searching, Page.Connected, Page.Disconnected, Page.Failed)) {
         when (state.page) {
             Page.Wake -> model.navigate(Page.Bedtime)
             Page.Permissions -> model.returnToMonitoring()
-            else -> model.closeReport()
+            Page.Report, Page.NoData -> model.closeReport()
+            else -> model.backFromConnection()
         }
     }
     MaterialTheme(typography = type.copy(
@@ -139,15 +141,15 @@ private fun ProductScreen(state: ProductState, model: ProductSession, accessibil
                             t("Your little bedtime companion.", "你的睡前小伙伴。"), t("Get started", "开始"),
                             "start", { model.navigate(Page.Connect) }, wordmark = true)
                         Page.Connect -> ConnectionSheet(state, "connection-ready", t("Connect Kunkun", "连接困困云"),
-                            if (state.hasDevice) t("Connect", "连接") else t("Connect Mock device", "连接模拟设备"),
-                            "connectDevice", { if (state.hasDevice) model.connect() else model.enterMock() },
+                            t("Connect device", "连接设备"),
+                            "connectDevice", model::connect,
                             skip = t("Set up bedtime without a device", "先设定作息") to model::nextSetup)
                         Page.Searching -> ConnectionSheet(state, "connection-finding", t("Finding Kunkun...", "正在寻找困困云…"),
                             t("Searching...", "搜索中…"), "searching", {}, enabled = false)
                         Page.Connected -> ConnectionSheet(state, "connection-done", t("We're connected!", "已连接"),
                             t("Continue", "继续"), "connectedContinue", model::nextSetup)
                         Page.Disconnected, Page.Failed -> Hero(state, "disconnect", t("Let's\nreconnect.", "重新连上吧。"),
-                            if (state.page == Page.Failed) t("Connection failed", "连接失败") else t("Device disconnected", "设备已断开"),
+                            if (state.page == Page.Failed) t("Unable to connect.", "暂时无法连接设备。") else t("Device disconnected", "设备已断开"),
                             t("Reconnect", "重新连接"), "reconnect", model::connect,
                             secondary = t("Continue without a device", "暂不连接") to model::nextSetup)
                         Page.Bedtime, Page.Wake -> {
@@ -194,7 +196,7 @@ private fun ProductScreen(state: ProductState, model: ProductSession, accessibil
                                 if (second) t("Ready now?", "现在可以睡了吗？") else t("It's time\nfor bed.", "该睡觉啦。"),
                                 if (second) t("Your five minutes are up.", "五分钟到啦。") else t("You've done enough today.", "今天已经很努力了。"),
                                 t("Good night", "晚安"), "goodNight", model::dismissReminder,
-                                secondary = if (model.isPreview) t("5 more minutes", "再等五分钟") to model::previewUnlock else null)
+                                secondary = demoUnlockAction(state, model))
                         }
                         Page.Snoozed -> Hero(state, "snoozed", t("Five more\nminutes.", "再等五分钟。"),
                             state.system.plan?.unlock?.deadline?.atZone(ZoneId.systemDefault())?.toLocalTime()?.let {
@@ -208,7 +210,7 @@ private fun ProductScreen(state: ProductState, model: ProductSession, accessibil
                 }
             }
             Row(Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (state.mock) t("Mock demo", "模拟演示") else "", Modifier.weight(1f), color = Ink)
+                DemoHeader(state, Ink)
                 Box {
                     TextButton(onClick = { menu = true }, modifier = Modifier.testTag("productControls")) {
                         Text("⋯", fontSize = 24.sp, modifier = Modifier.semantics { contentDescription = t("Options", "选项") })
@@ -216,33 +218,18 @@ private fun ProductScreen(state: ProductState, model: ProductSession, accessibil
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         fun select(action: () -> Unit) { menu = false; action() }
                         DropdownMenuItem(text = { Text(t("简体中文", "English")) }, onClick = { select(model::toggleLanguage) })
-                        if (state.mock) {
-                            DropdownMenuItem(text = { Text(t("Exit Mock · Return to system", "退出模拟 · 返回系统模式")) },
-                                onClick = { select(model::exitMock) })
-                        } else {
-                            DropdownMenuItem(text = { Text(t("Enter Mock demo", "进入模拟演示")) },
-                                onClick = { select(model::enterMock) })
-                            if (state.system.plan != null)
-                                DropdownMenuItem(text = { Text(t("Bedtime permissions", "催睡权限")) },
-                                    onClick = { select { model.navigate(Page.Permissions) } })
+                        DemoModeMenu(state, model, ::select)
+                        if (!state.mock && state.system.plan != null) {
+                            DropdownMenuItem(text = { Text(t("Connect device", "连接设备")) },
+                                onClick = { select { model.navigate(Page.Connect) } })
+                            DropdownMenuItem(text = { Text(t("Bedtime permissions", "催睡权限")) },
+                                onClick = { select { model.navigate(Page.Permissions) } })
                         }
                         if (state.system.plan?.interventionEnabled == true) {
-                            DropdownMenuItem(text = { Text(if (state.mock) t("Stop Mock intervention", "停用模拟催睡")
-                                else t("Stop bedtime intervention", "停用催睡限制")) }, onClick = { select(model::stop) })
+                            DropdownMenuItem(text = { Text(interventionStopLabel(state)) },
+                                onClick = { select(model::stop) })
                         }
-                        if (state.mock && state.page == Page.Monitoring) {
-                            DropdownMenuItem(text = { Text(t("Advance to bedtime", "推进到睡觉时间")) },
-                                onClick = { select(model::previewBedtime) })
-                            DropdownMenuItem(text = { Text(t("Simulate disconnection", "模拟断线")) },
-                                onClick = { select(model::disconnectMock) })
-                            DropdownMenuItem(text = { Text(t("Wake with report", "起床并显示晨报")) },
-                                onClick = { select { model.showReport() } })
-                            DropdownMenuItem(text = { Text(t("Wake without data", "起床但无数据")) },
-                                onClick = { select { model.showReport(withData = false) } })
-                        }
-                        if (model.isPreview && state.page == Page.Snoozed)
-                            DropdownMenuItem(text = { Text(t("Advance five minutes", "推进至五分钟到期")) },
-                                onClick = { select(model::previewExpiry) })
+                        DemoPlaybackMenu(state, model, ::select)
                     }
                 }
             }
@@ -418,8 +405,7 @@ private fun MorningReport(state: ProductState, report: SleepReport, close: () ->
             Heading(t("Good morning", "早上好"), state.chinese)
             Spacer(Modifier.height(8.dp))
             Text(t("Last night", "昨晚"), color = SecondaryInk, fontFamily = body, fontSize = 17.sp)
-            if (report.source == DeviceSource.Mock) Text(t("Mock sleep data", "模拟睡眠数据"),
-                color = SecondaryInk, fontFamily = body, fontSize = 12.sp)
+            DemoReportLabel(state, report, SecondaryInk, body)
             Spacer(Modifier.height(26.dp))
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("Time asleep", "睡眠时长"), color = SecondaryInk, fontFamily = body, fontSize = 17.sp)
