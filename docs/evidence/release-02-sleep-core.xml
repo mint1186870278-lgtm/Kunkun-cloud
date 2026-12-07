@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.kunkuncloud.android.SleepCoreTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:29:05" time="0.023">
+  <properties/>
+  <testcase name="noInterventionForUnresolvedDstWindow" classname="com.kunkuncloud.android.SleepCoreTest" time="0.009"/>
+  <testcase name="midnightWindowUsesPreviousBedtime" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="unlockNeverExtendsPastWake" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="restartRestoresScheduleAndUnlockWithMinutePrecision" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="bedtimeStartsRestriction" classname="com.kunkuncloud.android.SleepCoreTest" time="0.0"/>
+  <testcase name="connectsDisconnectsAndReconnects" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="wakeReportIsPendingUntilAcknowledged" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="wakeReleasesAtBoundary" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="mockReportKeepsSourceMetricsAndTimeline" classname="com.kunkuncloud.android.SleepCoreTest" time="0.002"/>
+  <testcase name="permissionRevocationAndManualStopRelease" classname="com.kunkuncloud.android.SleepCoreTest" time="0.0"/>
+  <testcase name="sameDayWindow" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="unlockAndExpiry" classname="com.kunkuncloud.android.SleepCoreTest" time="0.0"/>
+  <testcase name="noCorruptScheduleRestoration" classname="com.kunkuncloud.android.SleepCoreTest" time="0.0"/>
+  <testcase name="failedConnectionHasNoData" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <testcase name="clockRollbackDoesNotReuseFutureGrant" classname="com.kunkuncloud.android.SleepCoreTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
