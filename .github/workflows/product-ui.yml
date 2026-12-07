@@ -1,0 +1,51 @@
+name: Product UI Simulator
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mock-ui:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run bilingual Mock flows and time wheel gestures
+        run: |
+          xcodebuild -version
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; groups=json.load(sys.stdin)["devices"]; print(next(d["udid"] for ds in reversed(list(groups.values())) for d in ds if d["name"] == "iPhone 16"))')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+          xcrun simctl io "$device" recordVideo --codec=h264 "$RUNNER_TEMP/kunkun-product-ui.mp4" &
+          recording=$!
+          stop_recording() {
+            kill -INT "$recording" 2>/dev/null || true
+            wait "$recording" || true
+          }
+          trap stop_recording EXIT
+          xcodebuild test -project KunkunCloud.xcodeproj -scheme KunkunCloud \
+            -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/kunkun-simulator" \
+            -resultBundlePath "$RUNNER_TEMP/KunkunProductUI.xcresult" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+      - name: Export XCTest screenshot attachments
+        if: always()
+        run: |
+          if [[ -d "$RUNNER_TEMP/KunkunProductUI.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/KunkunProductUI.xcresult" \
+              --output-path "$RUNNER_TEMP/kunkun-screenshots"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kunkun-product-simulator
+          path: |
+            ${{ runner.temp }}/kunkun-screenshots/
+            ${{ runner.temp }}/KunkunProductUI.xcresult/
+            ${{ runner.temp }}/kunkun-product-ui.mp4
+          if-no-files-found: warn

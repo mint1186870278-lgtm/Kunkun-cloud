@@ -1,0 +1,65 @@
+name: iOS SDK Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-device-build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Toolchain and project
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          swift --version
+          xcodebuild -list -project KunkunCloud.xcodeproj
+          plutil -lint Native/KunkunScreenTime.entitlements
+      - name: Build iOS App and extensions
+        run: |
+          xcodebuild -project KunkunCloud.xcodeproj -scheme KunkunCloud \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/kunkun-ios" CODE_SIGNING_ALLOWED=NO build
+      - name: Verify embedded products
+        run: |
+          app="$RUNNER_TEMP/kunkun-ios/Build/Products/Debug-iphoneos/KunkunCloud.app"
+          python3 - "$app" <<'PY'
+          import pathlib
+          import plistlib
+          import subprocess
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          points = {
+              "KunkunActivityMonitor": ("com.apple.deviceactivity.monitor-extension", "ActivityMonitor"),
+              "KunkunShieldConfiguration": ("com.apple.ManagedSettingsUI.shield-configuration-service", "CloudShieldConfiguration"),
+              "KunkunShieldAction": ("com.apple.ManagedSettings.shield-action-service", "CloudShieldAction"),
+          }
+          def verify_binary(bundle, info):
+              output = subprocess.check_output(["file", str(bundle / info["CFBundleExecutable"])], text=True)
+              assert "Mach-O" in output and "arm64" in output, output
+              print(output.strip())
+
+          host = plistlib.loads((app / "Info.plist").read_bytes())
+          group = host["KunkunAppGroup"]
+          assert group.startswith("group."), group
+          verify_binary(app, host)
+          assert {p.stem for p in (app / "PlugIns").glob("*.appex")} == set(points)
+          for name, (point, principal) in points.items():
+              bundle = app / "PlugIns" / f"{name}.appex"
+              info = plistlib.loads((bundle / "Info.plist").read_bytes())
+              assert info["CFBundleIdentifier"].startswith(host["CFBundleIdentifier"] + ".")
+              assert info["KunkunAppGroup"] == group
+              extension = info["NSExtension"]
+              assert extension["NSExtensionPointIdentifier"] == point, extension
+              assert extension["NSExtensionPrincipalClass"] == f"{name}.{principal}", extension
+              verify_binary(bundle, info)
+          print("App and three embedded iOS arm64 extension products verified.")
+          PY

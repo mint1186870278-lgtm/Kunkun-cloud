@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">困困云</string>
+    <string name="accessibility_label">困困云催睡</string>
+    <string name="accessibility_description">在作息限制期间对普通应用显示催睡界面。仅使用前台应用标识，不读取屏幕内容或输入。可随时在系统设置关闭服务。</string>
+</resources>

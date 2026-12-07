@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.kunkuncloud.android.CheckpointRegressionTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:29:05" time="0.511">
+  <properties/>
+  <testcase name="realDiscoveryRetrySyncAndEventsUseInjectedAdapter" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.432"/>
+  <testcase name="mockSetupInterventionReportAndExitLeaveRealPlanAndAlarmUnchanged" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.022"/>
+  <testcase name="elapsedDeadlineSurvivesProcessRestartAndWallRollback" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.006"/>
+  <testcase name="safetySurfaceWinsEvenWhenActivityIsKnownAndUnknownFailsOpen" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.003"/>
+  <testcase name="failedInitialActivationCannotActivateAfterRefreshOrRestartButCanRetry" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.001"/>
+  <testcase name="realAdapterConnectsAndRejectsMockProvenance" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.01"/>
+  <testcase name="stopRequestsOsFallbackWhenBothDurableWritesFail" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.001"/>
+  <testcase name="timeChangesAndRebootCannotExtendGrant" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.001"/>
+  <testcase name="failedExpiryWriteAndWallRollbackCannotRestoreUnlockOnSameBoot" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.002"/>
+  <testcase name="activationDoesNotSucceedWhenAlarmRegistrationFails" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.0"/>
+  <testcase name="forwardClockChangeAndWakeEndAuthorization" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.001"/>
+  <testcase name="productionStartsInSystemModeAndKeepsExistingSettings" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.004"/>
+  <testcase name="downloadedAndPreinstalledKnownActivitiesAreBothEligible" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.0"/>
+  <testcase name="deactivationStorageFailureStopsOverlayAndPreventsRestartReactivation" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.0"/>
+  <testcase name="acknowledgedMorningReportClosesWhenAlarmRegistrationFails" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.003"/>
+  <testcase name="releaseDemoFactoryNeverRequestsAndroidContext" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.002"/>
+  <testcase name="unavailableConnectionCanBeSkippedAndLocalScheduleSaved" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.003"/>
+  <testcase name="transientWindowDoesNotLoseSameAppAcrossAlarmAndUnlockExpiry" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.004"/>
+  <testcase name="permissionUnavailableReleasesAndCanRecoverOnlyWhenAvailable" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.001"/>
+  <testcase name="morningAcknowledgmentAndScheduleEditImmediatelyReconcile" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.003"/>
+  <testcase name="activationWriteFailureSurfacesFailedAlarmCancellationAndRefreshRetriesIt" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.0"/>
+  <testcase name="alternatingWheelFieldsWrapAndSaveUsingLatestValues" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.003"/>
+  <testcase name="consumedUnlockStaysExpiredAfterRollback" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.0"/>
+  <testcase name="failedActivationGuardClearKeepsCandidateDisabledAcrossRestart" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.001"/>
+  <testcase name="acknowledgedMorningReportClosesWithoutExactAlarmPermission" classname="com.kunkuncloud.android.CheckpointRegressionTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

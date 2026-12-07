@@ -108,9 +108,9 @@ public final class MockDeviceService: DeviceService {
         return pair.stream
     }
 
-    public func setReport(_ report: Result<DeviceReportResult, DeviceFailure>) {
+    public func setReport(_ report: Result<DeviceReportResult, DeviceFailure>, notify: Bool = true) {
         self.report = report
-        if case .connected = connection.connection {
+        if notify, case .connected = connection.connection {
             continuation?.yield(.reportReady(generation: connection.generation))
         }
     }
